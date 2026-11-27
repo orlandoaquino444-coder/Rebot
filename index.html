@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rebot - Servicios y Eventos</title>
+  <!-- Tailwind CSS para diseño limpio y responsivo -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ================= PANTALLA DE AUTENTICACIÓN ================= -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
+    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-md">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 text-white font-extrabold text-2xl mb-3 shadow-lg shadow-indigo-500/30">
+          R
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white">Rebot</h1>
+        <p class="text-slate-400 text-sm mt-1">Conecta con servicios y eventos cerca de ti</p>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Correo electrónico</label>
+          <input type="email" id="auth-email" required placeholder="tu@correo.com"
+            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Contraseña</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="Mínimo 6 caracteres"
+            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+        </div>
+
+        <p id="auth-error" class="text-rose-400 text-xs hidden"></p>
+
+        <button type="submit" id="auth-submit-btn"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer">
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="mt-6 text-center">
+        <button id="toggle-auth-mode" class="text-sm text-indigo-400 hover:text-indigo-300 transition cursor-pointer">
+          ¿No tienes cuenta? Regístrate aquí
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APLICACIÓN PRINCIPAL (REBOT) ================= -->
+  <div id="app-screen" class="hidden flex-1 flex flex-col md:flex-row min-h-screen">
+
+    <!-- BARRA VERTICAL IZQUIERDA (SIDEBAR) -->
+    <aside class="w-full md:w-64 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col justify-between p-4 shrink-0">
+      <div>
+        <!-- Logo -->
+        <div class="flex items-center justify-between md:justify-start gap-3 px-2 py-2 mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-lg text-white">R</div>
+            <span class="text-xl font-extrabold tracking-tight text-white">Rebot</span>
+          </div>
+          <button id="btn-logout-mobile" class="md:hidden text-xs text-slate-400 hover:text-rose-400">Salir</button>
+        </div>
+
+        <!-- Opciones de Navegación Vertical -->
+        <nav class="flex md:flex-col gap-2">
+          <button data-tab="servicios" class="nav-btn flex-1 md:flex-none flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition cursor-pointer">
+            <i data-lucide="briefcase" class="w-5 h-5"></i>
+            <span>Servicios</span>
+          </button>
+
+          <button data-tab="eventos" class="nav-btn flex-1 md:flex-none flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+            <span>Eventos</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Perfil / Cerrar sesión abajo -->
+      <div class="hidden md:block pt-4 border-t border-slate-800">
+        <p id="user-email-display" class="text-xs text-slate-400 truncate mb-3 px-2"></p>
+        <button id="btn-logout" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col bg-slate-950 overflow-y-auto">
+
+      <!-- BARRA SUPERIOR: BUSCADOR + MIS PUBLICACIONES -->
+      <header class="sticky top-0 z-20 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 md:px-8 py-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <!-- Buscador -->
+          <div class="relative flex-1 max-w-xl">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-input" placeholder="Buscar servicio, tipo o evento específico..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <!-- Botón Superior Derecho: Ver todas tus publicaciones -->
+          <button id="btn-my-posts"
+            class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition cursor-pointer shrink-0">
+            <i data-lucide="folder-kanban" class="w-4 h-4 text-indigo-400"></i>
+            <span>Ver todas tus publicaciones</span>
+          </button>
+        </div>
+
+        <!-- PANEL CENTRAL DE UBICACIÓN Y RADIO DE DISTANCIA -->
+        <div class="max-w-6xl mx-auto mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-request-location"
+              class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span id="location-status-text">Ubicación: Activar GPS</span>
+            </button>
+
+            <button id="btn-manual-location"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer">
+              Cambiar ubicación
+            </button>
+          </div>
+
+          <!-- Selector de Distancia (5 km a 100 km) -->
+          <div class="flex items-center gap-2">
+            <label for="distance-filter" class="text-xs text-slate-400 font-medium">Distancia máxima:</label>
+            <select id="distance-filter"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+              <option value="100" selected>100 km</option>
+              <option value="80">80 km</option>
+              <option value="60">60 km</option>
+              <option value="40">40 km</option>
+              <option value="20">20 km</option>
+              <option value="10">10 km</option>
+              <option value="5">5 km</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <!-- ZONA DE FEED (SERVICIOS / EVENTOS / MIS PUBLICACIONES) -->
+      <section class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 py-6">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 id="section-title" class="text-2xl font-bold text-white">Servicios disponibles</h2>
+            <p id="section-subtitle" class="text-xs text-slate-400 mt-0.5">Explora servicios publicados por la comunidad</p>
+          </div>
+
+          <button id="btn-shuffle" title="Mezclar orden"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 transition cursor-pointer">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Actualizar orden</span>
+          </button>
+        </div>
+
+        <!-- Contenedor de tarjetas -->
+        <div id="feed-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-24">
+          <!-- Las tarjetas se inyectan dinámicamente -->
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="empty-state" class="hidden text-center py-16">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-900 text-slate-500 mb-3">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <p class="text-slate-300 font-medium">No hay publicaciones para mostrar</p>
+          <p class="text-slate-500 text-xs mt-1">Intenta ampliar el radio de kilómetros, cambiar tu búsqueda o crea una nueva publicación.</p>
+        </div>
+      </section>
+
+      <!-- BOTÓN FLOTANTE "+" PARA AGREGAR SERVICIO O EVENTO -->
+      <button id="fab-add"
+        class="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-600/40 flex items-center justify-center transition transform hover:scale-105 cursor-pointer z-30">
+        <i data-lucide="plus" class="w-7 h-7"></i>
+      </button>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL: PUBLICAR / EDITAR SERVICIO ================= -->
+  <div id="modal-service" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-service-title" class="text-lg font-bold text-white">Publicar un Servicio</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-service" class="space-y-4">
+        <input type="hidden" id="service-edit-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">¿De qué es tu servicio?</label>
+          <input type="text" id="service-name" required placeholder="Ej. Reparación de aire acondicionado a domicilio"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Tipo / Categoría de servicio</label>
+          <input type="text" id="service-type" required placeholder="Ej. Electricidad, Plomería, Diseño Web, Clases..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Precio estimado</label>
+            <input type="text" id="service-price" required placeholder="Ej. $25 / 150.000 Gs"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Teléfono (con código país)</label>
+            <input type="tel" id="service-phone" required placeholder="Ej. 595981123456"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/70">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-slate-300">Ubicación del servicio (para filtro de distancia)</span>
+            <button type="button" id="btn-service-gps" class="text-xs text-indigo-400 hover:underline cursor-pointer">Usar mi GPS actual</button>
+          </div>
+          <p id="service-coords-label" class="text-xs text-slate-400">Sin coordenadas (se usará tu ubicación activa si existe)</p>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 transition cursor-pointer">
+          Publicar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PUBLICAR / EDITAR EVENTO ================= -->
+  <div id="modal-event" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-event-title" class="text-lg font-bold text-white">Publicar un Evento</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-event" class="space-y-4">
+        <input type="hidden" id="event-edit-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Nombre / ¿De qué es tu evento?</label>
+          <input type="text" id="event-name" required placeholder="Ej. Torneo de Fútbol 5 o Peña Acústica"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">¿Sobre qué se trata el evento? (Temática / Social)</label>
+          <textarea id="event-description" rows="2" required placeholder="Ej. Evento social al aire libre con música en vivo y comida..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Máx. personas</label>
+            <input type="number" id="event-max-people" required min="1" placeholder="Ej. 50"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Entrada / persona</label>
+            <input type="text" id="event-price" required placeholder="Ej. Gratis o $10"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Estado</label>
+            <select id="event-status"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="Abierto">Abierto</option>
+              <option value="Cerrado">Cerrado / Lleno</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Teléfono para WhatsApp (con código país)</label>
+          <input type="tel" id="event-phone" required placeholder="Ej. 595981123456"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- Ubicación exacta del evento -->
+        <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Ubicación exacta del evento</span>
+            <button type="button" id="btn-event-gps"
+              class="flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Obtener mi GPS exacto
+            </button>
+          </div>
+          <input type="text" id="event-address" required placeholder="Nombre del lugar o dirección exacta"
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="any" id="event-lat" required placeholder="Latitud (ej. -27.3305)"
+              class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-300" />
+            <input type="number" step="any" id="event-lng" required placeholder="Longitud (ej. -55.8667)"
+              class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-300" />
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 transition cursor-pointer">
+          Publicar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CAMBIAR UBICACIÓN MANUAL ================= -->
+  <div id="modal-location" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Configurar tu ubicación</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Usa el GPS automático para detectar servicios y eventos a menos de 100 km, o ingresa coordenadas manualmente.</p>
+
+      <button type="button" id="btn-modal-gps"
+        class="w-full mb-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+        <i data-lucide="navigation" class="w-4 h-4"></i> Detectar mi ubicación exacta (GPS)
+      </button>
+
+      <form id="form-manual-location" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Latitud</label>
+            <input type="number" step="any" id="manual-lat" required placeholder="-27.3305"
+              class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Longitud</label>
+            <input type="number" step="any" id="manual-lng" required placeholder="-55.8667"
+              class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="btn-clear-location"
+            class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium cursor-pointer">
+            Ver todo (sin filtro GPS)
+          </button>
+          <button type="submit"
+            class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-semibold cursor-pointer">
+            Aplicar ubicación
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FIREBASE SDK (MODULAR CDN) ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Configuración de Firebase proporcionada
+    const firebaseConfig = {
+      apiKey: "AIzaSyDrXiQWzsy6IyARYnYE4sYD78G7fhTNbp4",
+      authDomain: "lucas-26ef8.firebaseapp.com",
+      projectId: "lucas-26ef8",
+      storageBucket: "lucas-26ef8.firebasestorage.app",
+      messagingSenderId: "316554013605",
+      appId: "1:316554013605:web:9729aa066054666612d64c",
+      measurementId: "G-SFG34TVTFS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // ================= ESTADO GLOBAL DE LA APP =================
+    let currentUser = null;
+    let isRegisterMode = false;
+    let activeTab = "servicios"; // 'servicios' | 'eventos' | 'mis-publicaciones'
+    let servicesData = [];
+    let eventsData = [];
+    let userLocation = null; // { lat, lng }
+    let maxDistanceKm = 100;
+    let searchQuery = "";
+    let tempServiceCoords = null;
+
+    // Inicializar iconos
+    lucide.createIcons();
+
+    // ================= UTILIDADES =================
+    // Fórmula de Haversine para calcular distancia exacta en km entre dos coordenadas
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+      const R = 6371; // Radio de la Tierra en km
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // Mezcla aleatoria estilo red social (Fisher-Yates)
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Formatear enlace automático de WhatsApp
+    function buildWhatsAppLink(phone, text) {
+      const cleanPhone = String(phone).replace(/\D/g, "");
+      const encodedText = encodeURIComponent(text);
+      return `https://wa.me/${cleanPhone}?text=${encodedText}`;
+    }
+
+    // ================= AUTENTICACIÓN =================
+    const authForm = document.getElementById("auth-form");
+    const authError = document.getElementById("auth-error");
+    const toggleAuthBtn = document.getElementById("toggle-auth-mode");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+
+    toggleAuthBtn.addEventListener("click", () => {
+      isRegisterMode = !isRegisterMode;
+      authSubmitBtn.textContent = isRegisterMode ? "Crear cuenta en Rebot" : "Iniciar Sesión";
+      toggleAuthBtn.textContent = isRegisterMode
+        ? "¿Ya tienes cuenta? Inicia sesión aquí"
+        : "¿No tienes cuenta? Regístrate aquí";
+      authError.classList.add("hidden");
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      authError.classList.add("hidden");
+      authSubmitBtn.disabled = true;
+
+      try {
+        if (isRegisterMode) {
+          await createUserWithEmailAndPassword(auth, email, password);
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        authError.textContent = "Error: " + (err.message || "Verifica tus credenciales y que Email/Password esté activo en Firebase Auth.");
+        authError.classList.remove("hidden");
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("auth-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+        document.getElementById("user-email-display").textContent = user.email;
+        startRealtimeListeners();
+      } else {
+        document.getElementById("auth-screen").classList.remove("hidden");
+        document.getElementById("app-screen").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
+    document.getElementById("btn-logout-mobile").addEventListener("click", () => signOut(auth));
+
+    // ================= ESCUCHA EN TIEMPO REAL DE FIRESTORE =================
+    let unsubServices = null;
+    let unsubEvents = null;
+
+    function startRealtimeListeners() {
+      if (unsubServices) unsubServices();
+      if (unsubEvents) unsubEvents();
+
+      // Colección de Servicios
+      unsubServices = onSnapshot(collection(db, "servicios"), (snapshot) => {
+        const raw = snapshot.docs.map(d => ({ id: d.id, _kind: "servicio", ...d.data() }));
+        servicesData = shuffleArray(raw); // Orden aleatorio
+        renderFeed();
+      });
+
+      // Colección de Eventos
+      unsubEvents = onSnapshot(collection(db, "eventos"), (snapshot) => {
+        const raw = snapshot.docs.map(d => ({ id: d.id, _kind: "evento", ...d.data() }));
+        eventsData = shuffleArray(raw); // Orden aleatorio
+        renderFeed();
+      });
+    }
+
+    // ================= GEOLOCALIZACIÓN Y FILTRO DE DISTANCIA =================
+    function requestUserGPS(callback) {
+      if (!navigator.geolocation) {
+        alert("Tu navegador no soporta geolocalización.");
+        return;
+      }
+      document.getElementById("location-status-text").textContent = "Ubicación: Obteniendo GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLocation = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          };
+          document.getElementById("location-status-text").textContent =
+            `Ubicación activa (${userLocation.lat.toFixed(3)}, ${userLocation.lng.toFixed(3)})`;
+          renderFeed();
+          if (callback) callback(userLocation);
+        },
+        (err) => {
+          document.getElementById("location-status-text").textContent = "Ubicación: Permiso denegado";
+          alert("No se pudo obtener la ubicación exacta. Puedes ingresarla manualmente en 'Cambiar ubicación'.");
+        },
+        { enableHighAccuracy: true }
+      );
+    }
+
+    document.getElementById("btn-request-location").addEventListener("click", () => requestUserGPS());
+
+    document.getElementById("btn-manual-location").addEventListener("click", () => {
+      if (userLocation) {
+        document.getElementById("manual-lat").value = userLocation.lat;
+        document.getElementById("manual-lng").value = userLocation.lng;
+      }
+      openModal("modal-location");
+    });
+
+    document.getElementById("btn-modal-gps").addEventListener("click", () => {
+      requestUserGPS(() => closeAllModals());
+    });
+
+    document.getElementById("form-manual-location").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const lat = parseFloat(document.getElementById("manual-lat").value);
+      const lng = parseFloat(document.getElementById("manual-lng").value);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        userLocation = { lat, lng };
+        document.getElementById("location-status-text").textContent =
+          `Ubicación manual (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+        closeAllModals();
+        renderFeed();
+      }
+    });
+
+    document.getElementById("btn-clear-location").addEventListener("click", () => {
+      userLocation = null;
+      document.getElementById("location-status-text").textContent = "Ubicación: Activar GPS";
+      closeAllModals();
+      renderFeed();
+    });
+
+    document.getElementById("distance-filter").addEventListener("change", (e) => {
+      maxDistanceKm = Number(e.target.value);
+      renderFeed();
+    });
+
+    // ================= NAVEGACIÓN Y BUSCADOR =================
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        updateNavStyles();
+        renderFeed();
+      });
+    });
+
+    document.getElementById("btn-my-posts").addEventListener("click", () => {
+      activeTab = "mis-publicaciones";
+      updateNavStyles();
+      renderFeed();
+    });
+
+    function updateNavStyles() {
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        if (btn.dataset.tab === activeTab) {
+          btn.className = "nav-btn flex-1 md:flex-none flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white transition cursor-pointer";
+        } else {
+          btn.className = "nav-btn flex-1 md:flex-none flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer";
+        }
+      });
+
+      const fab = document.getElementById("fab-add");
+      if (activeTab === "servicios") {
+        document.getElementById("section-title").textContent = "Servicios disponibles";
+        document.getElementById("section-subtitle").textContent = "Encuentra profesionales y oficios cerca de ti";
+        fab.classList.remove("hidden");
+      } else if (activeTab === "eventos") {
+        document.getElementById("section-title").textContent = "Eventos en tu zona";
+        document.getElementById("section-subtitle").textContent = "Descubre actividades sociales, encuentros y más";
+        fab.classList.remove("hidden");
+      } else {
+        document.getElementById("section-title").textContent = "Mis publicaciones";
+        document.getElementById("section-subtitle").textContent = "Administra, edita o elimina los servicios y eventos que creaste";
+        fab.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderFeed();
+    });
+
+    document.getElementById("btn-shuffle").addEventListener("click", () => {
+      servicesData = shuffleArray(servicesData);
+      eventsData = shuffleArray(eventsData);
+      renderFeed();
+    });
+
+    // ================= RENDERIZADO DE TARJETAS =================
+    function renderFeed() {
+      const container = document.getElementById("feed-container");
+      const emptyState = document.getElementById("empty-state");
+      container.innerHTML = "";
+
+      let items = [];
+      if (activeTab === "servicios") {
+        items = [...servicesData];
+      } else if (activeTab === "eventos") {
+        items = [...eventsData];
+      } else {
+        // Mis publicaciones (servicios + eventos del usuario actual)
+        const myServices = servicesData.filter(s => s.userId === currentUser?.uid);
+        const myEvents = eventsData.filter(e => e.userId === currentUser?.uid);
+        items = [...myServices, ...myEvents];
+      }
+
+      // Filtrado por buscador y por radio de distancia (<= maxDistanceKm)
+      const filtered = items.filter(item => {
+        // 1. Filtro por texto
+        const searchableText = item._kind === "servicio"
+          ? `${item.serviceName} ${item.serviceType} ${item.price}`.toLowerCase()
+          : `${item.eventName} ${item.description} ${item.address}`.toLowerCase();
+
+        if (searchQuery && !searchableText.includes(searchQuery)) {
+          return false;
+        }
+
+        // 2. Filtro por distancia (si el usuario activó ubicación y no estamos en "mis-publicaciones")
+        if (userLocation && activeTab !== "mis-publicaciones") {
+          if (item.lat != null && item.lng != null) {
+            const dist = getDistanceKm(userLocation.lat, userLocation.lng, item.lat, item.lng);
+            item._distance = dist;
+            if (dist > maxDistanceKm) return false;
+          } else {
+            // Si la publicación no tiene coordenadas y hay filtro GPS activo, se oculta para respetar el radio exacto
+            return false;
+          }
+        } else if (userLocation && item.lat != null && item.lng != null) {
+          item._distance = getDistanceKm(userLocation.lat, userLocation.lng, item.lat, item.lng);
+        } else {
+          item._distance = null;
+        }
+
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      filtered.forEach(item => {
+        const isOwner = currentUser && item.userId === currentUser.uid;
+        const card = document.createElement("div");
+        card.className = "bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between shadow-lg transition";
+
+        if (item._kind === "servicio") {
+          const waUrl = buildWhatsAppLink(item.phone, `Hola, vi tu servicio "${item.serviceName}" en Rebot y me interesa.`);
+          card.innerHTML = `
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 text-xs font-semibold">
+                  ${escapeHtml(item.serviceType)}
+                </span>
+                ${item._distance !== null ? `<span class="text-xs text-emerald-400 font-medium">A ${item._distance.toFixed(1)} km</span>` : ""}
+              </div>
+
+              <h3 class="text-lg font-bold text-white mb-2">${escapeHtml(item.serviceName)}</h3>
+
+              <div class="space-y-1.5 text-sm text-slate-300 mb-4">
+                <p class="flex items-center gap-2">
+                  <span class="text-slate-500">Precio estimado:</span>
+                  <span class="font-semibold text-emerald-400">${escapeHtml(item.price)}</span>
+                </p>
+                <p class="flex items-center gap-2">
+                  <span class="text-slate-500">Teléfono:</span>
+                  <span>${escapeHtml(item.phone)}</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                Contactar por WhatsApp
+              </a>
+
+              ${isOwner ? `
+                <div class="flex gap-2 pt-1">
+                  <button data-edit-service="${item.id}" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold cursor-pointer">
+                    Editar
+                  </button>
+                  <button data-delete-service="${item.id}" class="flex-1 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold cursor-pointer">
+                    Eliminar
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        } else {
+          // Tarjeta de Evento
+          const waUrl = buildWhatsAppLink(item.phone, `Hola, quiero asistir a tu evento "${item.eventName}" publicado en Rebot.`);
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`;
+          const isOpen = item.status === "Abierto";
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-1 rounded-lg ${isOpen ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"} text-xs font-semibold">
+                  ${escapeHtml(item.status)}
+                </span>
+                ${item._distance !== null ? `<span class="text-xs text-emerald-400 font-medium">A ${item._distance.toFixed(1)} km</span>` : ""}
+              </div>
+
+              <h3 class="text-lg font-bold text-white mb-1.5">${escapeHtml(item.eventName)}</h3>
+              <p class="text-xs text-slate-400 mb-3 leading-relaxed">${escapeHtml(item.description)}</p>
+
+              <div class="space-y-1.5 text-xs text-slate-300 bg-slate-800/50 p-3 rounded-xl mb-4">
+                <p><span class="text-slate-500">Cupo máximo:</span> <strong>${escapeHtml(String(item.maxPeople))} personas</strong></p>
+                <p><span class="text-slate-500">Entrada por persona:</span> <strong class="text-emerald-400">${escapeHtml(item.price)}</strong></p>
+                <p><span class="text-slate-500">Lugar:</span> ${escapeHtml(item.address)}</p>
+                <p><span class="text-slate-500">Contacto:</span> ${escapeHtml(item.phone)}</p>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                  class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  WhatsApp
+                </a>
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
+                  class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  Google Maps
+                </a>
+              </div>
+
+              ${isOwner ? `
+                <div class="flex gap-2 pt-1">
+                  <button data-edit-event="${item.id}" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold cursor-pointer">
+                    Editar
+                  </button>
+                  <button data-delete-event="${item.id}" class="flex-1 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold cursor-pointer">
+                    Eliminar
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }
+
+        container.appendChild(card);
+      });
+
+      lucide.createIcons();
+      attachCardActions();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ================= ACCIONES DE EDITAR Y ELIMINAR =================
+    function attachCardActions() {
+      // Eliminar Servicio
+      document.querySelectorAll("[data-delete-service]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (confirm("¿Seguro que quieres eliminar este servicio?")) {
+            await deleteDoc(doc(db, "servicios", btn.dataset.deleteService));
+          }
+        });
+      });
+
+      // Editar Servicio
+      document.querySelectorAll("[data-edit-service]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = servicesData.find(s => s.id === btn.dataset.editService);
+          if (!item) return;
+          document.getElementById("modal-service-title").textContent = "Editar Servicio";
+          document.getElementById("service-edit-id").value = item.id;
+          document.getElementById("service-name").value = item.serviceName;
+          document.getElementById("service-type").value = item.serviceType;
+          document.getElementById("service-price").value = item.price;
+          document.getElementById("service-phone").value = item.phone;
+          tempServiceCoords = (item.lat != null && item.lng != null) ? { lat: item.lat, lng: item.lng } : null;
+          document.getElementById("service-coords-label").textContent = tempServiceCoords
+            ? `Coordenadas guardadas: ${tempServiceCoords.lat.toFixed(4)}, ${tempServiceCoords.lng.toFixed(4)}`
+            : "Sin coordenadas";
+          openModal("modal-service");
+        });
+      });
+
+      // Eliminar Evento
+      document.querySelectorAll("[data-delete-event]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (confirm("¿Seguro que quieres eliminar este evento?")) {
+            await deleteDoc(doc(db, "eventos", btn.dataset.deleteEvent));
+          }
+        });
+      });
+
+      // Editar Evento
+      document.querySelectorAll("[data-edit-event]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = eventsData.find(e => e.id === btn.dataset.editEvent);
+          if (!item) return;
+          document.getElementById("modal-event-title").textContent = "Editar Evento";
+          document.getElementById("event-edit-id").value = item.id;
+          document.getElementById("event-name").value = item.eventName;
+          document.getElementById("event-description").value = item.description;
+          document.getElementById("event-max-people").value = item.maxPeople;
+          document.getElementById("event-price").value = item.price;
+          document.getElementById("event-status").value = item.status;
+          document.getElementById("event-phone").value = item.phone;
+          document.getElementById("event-address").value = item.address;
+          document.getElementById("event-lat").value = item.lat;
+          document.getElementById("event-lng").value = item.lng;
+          openModal("modal-event");
+        });
+      });
+    }
+
+    // ================= MODALES Y FORMULARIOS =================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeAllModals() {
+      ["modal-service", "modal-event", "modal-location"].forEach(id => {
+        const m = document.getElementById(id);
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      });
+    }
+
+    document.querySelectorAll(".close-modal").forEach(btn => {
+      btn.addEventListener("click", closeAllModals);
+    });
+
+    // Botón flotante "+"
+    document.getElementById("fab-add").addEventListener("click", () => {
+      if (activeTab === "servicios") {
+        document.getElementById("form-service").reset();
+        document.getElementById("service-edit-id").value = "";
+        document.getElementById("modal-service-title").textContent = "Publicar un Servicio";
+        tempServiceCoords = userLocation ? { ...userLocation } : null;
+        document.getElementById("service-coords-label").textContent = tempServiceCoords
+          ? `Se usará ubicación: ${tempServiceCoords.lat.toFixed(4)}, ${tempServiceCoords.lng.toFixed(4)}`
+          : "Sin coordenadas (pulsa 'Usar mi GPS actual' para aparecer en búsquedas por km)";
+        openModal("modal-service");
+      } else if (activeTab === "eventos") {
+        document.getElementById("form-event").reset();
+        document.getElementById("event-edit-id").value = "";
+        document.getElementById("modal-event-title").textContent = "Publicar un Evento";
+        if (userLocation) {
+          document.getElementById("event-lat").value = userLocation.lat;
+          document.getElementById("event-lng").value = userLocation.lng;
+        }
+        openModal("modal-event");
+      }
+    });
+
+    // GPS dentro del modal Servicio
+    document.getElementById("btn-service-gps").addEventListener("click", () => {
+      requestUserGPS((coords) => {
+        tempServiceCoords = coords;
+        document.getElementById("service-coords-label").textContent =
+          `Ubicación capturada: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
+      });
+    });
+
+    // GPS dentro del modal Evento
+    document.getElementById("btn-event-gps").addEventListener("click", () => {
+      requestUserGPS((coords) => {
+        document.getElementById("event-lat").value = coords.lat;
+        document.getElementById("event-lng").value = coords.lng;
+      });
+    });
+
+    // Guardar / Actualizar Servicio en Firestore
+    document.getElementById("form-service").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const editId = document.getElementById("service-edit-id").value;
+      const coords = tempServiceCoords || userLocation || { lat: null, lng: null };
+
+      const payload = {
+        serviceName: document.getElementById("service-name").value.trim(),
+        serviceType: document.getElementById("service-type").value.trim(),
+        price: document.getElementById("service-price").value.trim(),
+        phone: document.getElementById("service-phone").value.trim(),
+        lat: coords.lat,
+        lng: coords.lng,
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        if (editId) {
+          await updateDoc(doc(db, "servicios", editId), payload);
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "servicios"), payload);
+        }
+        closeAllModals();
+      } catch (err) {
+        alert("Error al guardar en Firestore: " + err.message);
+      }
+    });
+
+    // Guardar / Actualizar Evento en Firestore
+    document.getElementById("form-event").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const editId = document.getElementById("event-edit-id").value;
+      const payload = {
+        eventName: document.getElementById("event-name").value.trim(),
+        description: document.getElementById("event-description").value.trim(),
+        maxPeople: Number(document.getElementById("event-max-people").value),
+        price: document.getElementById("event-price").value.trim(),
+        status: document.getElementById("event-status").value,
+        phone: document.getElementById("event-phone").value.trim(),
+        address: document.getElementById("event-address").value.trim(),
+        lat: parseFloat(document.getElementById("event-lat").value),
+        lng: parseFloat(document.getElementById("event-lng").value),
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        if (editId) {
+          await updateDoc(doc(db, "eventos", editId), payload);
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, "eventos"), payload);
+        }
+        closeAllModals();
+      } catch (err) {
+        alert("Error al guardar el evento en Firestore: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
